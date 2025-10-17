@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DVS ROI Calculator</title>
+<style>
+:root{
+  --brand:#1b4e9b; --ink:#1f2937; --muted:#6b7280;
+  --panel:#f8fafc; --line:#e5e7eb; --good:#0a7f2e; --bad:#b91c1c;
+}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Arial,sans-serif;background:#fff;margin:0;padding:20px;color:var(--ink)}
+.wrap{max-width:1100px;margin:auto}
+h1{color:var(--brand)}
+.card{background:var(--panel);padding:16px;border-radius:12px;border:1px solid var(--line);margin-bottom:16px}
+.group{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.row{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+label{font-size:12px;color:var(--muted)}
+input{width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.btn{background:var(--brand);color:#fff;padding:10px 16px;border:none;border-radius:8px;cursor:pointer;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px}
+.stat{background:#fff;padding:12px;border:1px solid var(--line);border-radius:8px;text-align:center}
+.v{font-size:22px;font-weight:700}
+.v.good{color:var(--good)}.v.bad{color:var(--bad)}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DVS ROI Calculator</h1>
+
+<div class="card">
+  <div class="group"><h3>… Labels</h3>
+    <div class="row">
+      <div><label>Minutes per process</label><input type="number" class="mins" value="30"></div>
+      <div><label>Quantity per month</label><input type="number" class="qty" value="60"></div>
+      <div><label>With deviations</label><input type="number" class="dev" value="12"></div>
+    </div>
+  </div>
+  <div class="group"><h3>… Folding Boxes</h3>
+    <div class="row">
+      <div><label>Minutes per process</label><input type="number" class="mins"></div>
+      <div><label>Quantity per month</label><input type="number" class="qty"></div>
+      <div><label>With deviations</label><input type="number" class="dev"></div>
+    </div>
+  </div>
+  <div class="group"><h3>… Leaflets</h3>
+    <div class="row">
+      <div><label>Minutes per process</label><input type="number" class="mins"></div>
+      <div><label>Quantity per month</label><input type="number" class="qty"></div>
+      <div><label>With deviations</label><input type="number" class="dev"></div>
+    </div>
+  </div>
+  <div class="group"><h3>… Films</h3>
+    <div class="row">
+      <div><label>Minutes per process</label><input type="number" class="mins"></div>
+      <div><label>Quantity per month</label><input type="number" class="qty"></div>
+      <div><label>With deviations</label><input type="number" class="dev"></div>
+    </div>
+  </div>
+
+  <h3>Additional time (minutes per month)</h3>
+  <div class="row">
+    <div><label>with Braille inspection</label><input id="braille" type="number" value="1"></div>
+    <div><label>with report generation</label><input id="report" type="number" value="60"></div>
+    <div><label>with barcode inspection</label><input id="barcode" type="number"></div>
+    <div><label>with inspection film creation</label><input id="film" type="number"></div>
+  </div>
+
+  <div class="row" style="margin-top:10px">
+    <div><label>One-off investment (£)</label><input id="investment" type="number" value="45000"></div>
+    <div><label>Hourly rate (£/hr)</label><input id="hourly" type="number" value="40"></div>
+  </div>
+
+  <button id="calc" class="btn">Calculate</button>
+</div>
+
+<div class="card">
+  <h3>Results</h3>
+  <div class="stats">
+    <div class="stat"><div>Time saving per month (hrs)</div><div id="timeSaved" class="v">—</div></div>
+    <div class="stat"><div>Savings per month (hrs)</div><div id="timeSavedHrs" class="v">—</div></div>
+    <div class="stat"><div>Savings per month (£)</div><div id="timeSavedCost" class="v">—</div></div>
+    <div class="stat"><div>ROI</div><div id="roi" class="v">please check entries</div></div>
+  </div>
+  <p class="note">Digital inspection = 3 min per process. ROI uses annual savings.</p>
+</div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+  const DIGITAL_MIN = 3;
+  const £ = n => isFinite(n) ? new Intl.NumberFormat("en-GB",{style:"currency",currency:"GBP",maximumFractionDigits:0}).format(n) : "—";
+  const num = v => {const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0;}
+  const fmt = h => isFinite(h)?(Math.round(h*10)/10).toFixed(1):"—";
+
+  const groups = [...document.querySelectorAll(".group")];
+  const braille=document.getElementById("braille"),
+        report=document.getElementById("report"),
+        barcode=document.getElementById("barcode"),
+        film=document.getElementById("film"),
+        investment=document.getElementById("investment"),
+        hourly=document.getElementById("hourly");
+
+  function calc() {
+    let visualMins=0,totalQty=0;
+    groups.forEach(g=>{
+      const mins=num(g.querySelector(".mins")?.value),
+            qty=num(g.querySelector(".qty")?.value),
+            dev=num(g.querySelector(".dev")?.value);
+      const total = qty+dev;
+      if(mins>0 && total>0){visualMins+=mins*total; totalQty+=total;}
+    });
+    const addMins=num(braille.value)+num(report.value)+num(barcode.value)+num(film.value);
+    const visualHrs=(visualMins+addMins)/60;
+    const digitalHrs=(DIGITAL_MIN*totalQty)/60;
+    const savedHrs=Math.max(visualHrs-digitalHrs,0);
+    const costHrs=num(hourly.value);
+    const saved£=savedHrs*costHrs;
+    const inv=num(investment.value);
+    let roi="please check entries";
+    if(inv>0){
+      const annual=saved£*12;
+      const roiVal=((annual-inv)/inv)*100;
+      roi=`${roiVal.toFixed(1)}%`;
+    }
+    document.getElementById("timeSaved").textContent=fmt(savedHrs);
+    document.getElementById("timeSavedHrs").textContent=fmt(savedHrs);
+    document.getElementById("timeSavedCost").textContent=£(saved£);
+    document.getElementById("roi").textContent=roi;
+  }
+
+  document.getElementById("calc").addEventListener("click", calc);
+});
+</script>
+</body>
+</html>
